@@ -156,9 +156,9 @@ const dummyProperties = [
         age: 18,
         floor: 2,
         features: ['オートロック', 'バス・トイレ別', 'ロフト付き'],
-        thumbnail_url: 'https://images.unsplash.com/photo-1502672260266-1c1de2d9d000?auto=format&fit=crop&q=80&w=800',
+        thumbnail_url: 'https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&q=80&w=800',
         images: [
-            'https://images.unsplash.com/photo-1502672260266-1c1de2d9d000?auto=format&fit=crop&q=80&w=800'
+            'https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&q=80&w=800'
         ],
         description: '新宿・渋谷へ自転車圏内の好立地。高い天井とロフト空間が魅力のワンルームです。初めてのお一人暮らしに。'
     },
@@ -192,9 +192,9 @@ const dummyProperties = [
         age: 14,
         floor: 3,
         features: ['角部屋', '独立洗面台', '最上階'],
-        thumbnail_url: 'https://images.unsplash.com/photo-1588632661330-ab012879ef79?auto=format&fit=crop&q=80&w=800',
+        thumbnail_url: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&q=80&w=800',
         images: [
-            'https://images.unsplash.com/photo-1588632661330-ab012879ef79?auto=format&fit=crop&q=80&w=800'
+            'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&q=80&w=800'
         ],
         description: 'カルチャーの街、下北沢の中心地に位置する物件。角部屋で通風良好です。駅近で生活至便な環境。'
     }
@@ -204,9 +204,20 @@ async function seedProperties() {
     console.log('Seeding dummy properties to Supabase...');
 
     try {
+        // 重複を防ぐため、一度既存の全データを削除する
+        const { error: deleteError } = await supabase
+            .from('properties')
+            .delete()
+            .neq('id', '00000000-0000-0000-0000-000000000000');
+
+        if (deleteError) {
+            console.error('Error cleaning existing properties:', deleteError);
+            throw deleteError;
+        }
+
         const { data, error } = await supabase
             .from('properties')
-            .upsert(dummyProperties)
+            .insert(dummyProperties)
             .select();
 
         if (error) {
