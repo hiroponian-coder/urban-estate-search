@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { properties as allProperties } from "@/data/properties";
 import { Property } from "@/lib/types";
 import { MapPin, Train, Home as HomeIcon, Heart } from "lucide-react";
 import SearchSidebar from "@/components/SearchSidebar";
@@ -13,42 +13,34 @@ type SearchParams = {
   features?: string;
 };
 
-// Supabaseから物件データを取得する関数（サーバーサイド実行）
-async function getProperties(params: SearchParams) {
-  let query = supabase
-    .from("properties")
-    .select("*")
-    .order("created_at", { ascending: false });
+// 静的な架空データ（src/data/properties.ts）から条件に合う物件を絞り込む関数
+// 以前は Supabase から取得していたが、デモが止まらないようローカルデータに変更した
+async function getProperties(params: SearchParams): Promise<Property[]> {
+  let result = [...allProperties];
 
   if (params.area && params.area !== "すべて") {
-    query = query.eq("area", params.area);
+    result = result.filter((p) => p.area === params.area);
   }
   if (params.maxPrice) {
-    query = query.lte("price", parseInt(params.maxPrice));
+    const max = parseInt(params.maxPrice);
+    result = result.filter((p) => p.price <= max);
   }
   if (params.floorPlan && params.floorPlan !== "すべて") {
-    if (params.floorPlan === "1R/1K") {
-      query = query.in("floor_plan", ["1R", "1K"]);
-    } else if (params.floorPlan === "2LDK/2DK") {
-      query = query.in("floor_plan", ["2LDK", "2DK"]);
-    } else if (params.floorPlan === "3LDK以上") {
-      query = query.in("floor_plan", ["3LDK", "4LDK", "3DK", "4DK"]); // 簡易対応
-    } else {
-      query = query.eq("floor_plan", params.floorPlan);
-    }
+    const plans: Record<string, string[]> = {
+      "1R/1K": ["1R", "1K"],
+      "2LDK/2DK": ["2LDK", "2DK"],
+      "3LDK以上": ["3LDK", "4LDK", "3DK", "4DK"], // 簡易対応
+    };
+    const allowed = plans[params.floorPlan] ?? [params.floorPlan];
+    result = result.filter((p) => allowed.includes(p.floor_plan));
   }
   if (params.features) {
+    // 選んだこだわり条件をすべて含む物件だけ残す
     const featureArray = params.features.split(",");
-    query = query.contains("features", featureArray);
+    result = result.filter((p) => featureArray.every((f) => p.features.includes(f)));
   }
 
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("物件データの取得に失敗しました:", error);
-    return [];
-  }
-  return data as Property[];
+  return result.sort((x, y) => y.created_at.localeCompare(x.created_at));
 }
 
 export default async function Home({

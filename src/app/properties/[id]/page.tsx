@@ -1,23 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { properties as allProperties } from "@/data/properties";
 import { Property } from "@/lib/types";
 import { MapPin, Train, Home as HomeIcon, CheckCircle2, ChevronRight, Share2, Heart } from "lucide-react";
 import FavoriteButton from "@/components/FavoriteButton";
 
-// Supabaseから特定IDの物件データを取得
+// 静的データから特定IDの物件を取得
 async function getProperty(id: string) {
-    const { data, error } = await supabase
-        .from("properties")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-    if (error || !data) {
-        return null;
-    }
-    return data as Property;
+    return allProperties.find((p) => p.id === id) ?? null;
 }
 
 export default async function PropertyDetailPage({

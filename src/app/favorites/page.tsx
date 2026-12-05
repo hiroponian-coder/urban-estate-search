@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { properties as allProperties } from "@/data/properties";
 import { Property } from "@/lib/types";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Home as HomeIcon, MapPin, Train, HeartCrack } from "lucide-react";
@@ -23,16 +23,12 @@ export default function FavoritesPage() {
                 return;
             }
 
-            // お気に入りID配列に合致する物件を一括取得
-            const { data, error } = await supabase
-                .from("properties")
-                .select("*")
-                .in("id", favorites)
-                .order("created_at", { ascending: false });
-
-            if (!error && data) {
-                setProperties(data as Property[]);
-            }
+            // お気に入りID配列に合致する物件を静的データから取得（新しい順）
+            setProperties(
+                allProperties
+                    .filter((p) => favorites.includes(p.id))
+                    .sort((x, y) => y.created_at.localeCompare(x.created_at))
+            );
             setLoading(false);
         }
 
